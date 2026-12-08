@@ -1,0 +1,29 @@
+name: Windows CI concurrency investigation
+on:
+  push:
+    branches: [windows-ci-concurrency-check]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ['1.24', '1.25']
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      CGO_ENABLED: 0
+      GOTOOLCHAIN: local
+      MSYS_NO_PATHCONV: true
+      SKIP_INTEROP_TEST: 1
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-download-base-url: 'https://github.com/MetaCubeX/go/releases/download/build'
+          go-version: ${{ matrix.go-version }}
+      - name: Test with limited parallelism
+        run: go test -p 1 -parallel 2 ./... -v -count=1
+      - name: Test with gVisor and limited parallelism
+        run: go test -p 1 -parallel 2 ./... -v -count=1 -tags with_gvisor
